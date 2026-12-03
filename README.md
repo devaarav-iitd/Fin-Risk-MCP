@@ -16,18 +16,51 @@ question ──► Orchestrator ──(MCP stdio, concurrent)──► MCP serve
                 ▼
         Metrics (value, unit, source_call_id, confidence)
                 ▼
-        Narrator (template | Claude grounded)  ──► Claim checker ──► RiskReport (pydantic-validated)
+        Narrator (template | LLM grounded)      ──► Claim checker ──► RiskReport (pydantic-validated)
 ```
 
-## Quick start
+## Step by step
 
-```bash
-pip install -r requirements.txt
-python scripts/generate_scenarios.py --n 1200 --seed 42      # data/
-python -m pytest -q                                          # engine + claim-checker tests
-python scripts/run_benchmark.py                              # results/benchmark_summary.json
-ANTHROPIC_API_KEY=... python scripts/run_benchmark.py --limit 200 --llm --llm-sample 100
-```
+1. **Get the code and enter the folder**
+   ```bash
+   git clone https://github.com/devaarav-iitd/Fin-Risk-MCP.git
+   cd Fin-Risk-MCP
+   ```
+2. **Create a virtual environment and install dependencies** (Python 3.10+)
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate          # Windows
+   source .venv/bin/activate        # macOS / Linux
+   pip install -r requirements.txt
+   ```
+3. **Run the tests**
+   ```bash
+   python -m pytest -q
+   ```
+4. **(Optional) Regenerate the scenarios.** `data/` already has them; this recreates them exactly.
+   ```bash
+   python scripts/generate_scenarios.py --n 1200 --seed 42
+   ```
+5. **Run the benchmark** (parallel vs sequential MCP calls, correctness, schema)
+   ```bash
+   python scripts/run_benchmark.py --limit 200     # quick, a few minutes
+   python scripts/run_benchmark.py                 # all 1,200 scenarios, ~20 min
+   ```
+   Results: `results/benchmark_summary.json`.
+6. **Add your API key** (only needed for the LLM runs)
+   ```bash
+   copy .env.example .env           # Windows
+   cp .env.example .env             # macOS / Linux
+   ```
+   Open `.env` and set `OPENAI_API_KEY=sk-...`. `.env` is git-ignored; check
+   `git status` before pushing to make sure it is not listed.
+7. **Run the LLM-only vs grounded comparison**
+   ```bash
+   python scripts/run_benchmark.py --limit 200 --llm --llm-sample 100
+   ```
+   The `llm` block in `results/benchmark_summary.json` has the unsupported-claim
+   rate for both narrators and the reduction. Default model `gpt-6-luna`;
+   override with `FINRISK_MODEL` in `.env`.
 
 ## Layout
 
@@ -40,7 +73,7 @@ ANTHROPIC_API_KEY=... python scripts/run_benchmark.py --limit 200 --llm --llm-sa
 | `finrisk/orchestrator.py` | MCP client; sequential vs dependency-aware parallel call plans |
 | `finrisk/schema.py` | `RiskReport` schema; rejects any metric without a tool-call source |
 | `finrisk/claims.py` | pulls every number out of the narrative and checks it against sourced metrics |
-| `finrisk/narrator.py` | template narrator, grounded Claude narrator, LLM-only baseline |
+| `finrisk/narrator.py` | template narrator, grounded LLM narrator, LLM-only baseline |
 
 ## How the synthetic scenarios are made
 

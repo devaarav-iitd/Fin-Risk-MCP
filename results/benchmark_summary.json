@@ -5,17 +5,17 @@
     "risk_ms": 60
   },
   "latency_ms": {
-    "sequential_mean": 374.4,
-    "parallel_mean": 246.6,
-    "sequential_p95": 412.3,
-    "parallel_p95": 280.6,
-    "reduction_pct": 34.2
+    "sequential_mean": 399.2,
+    "parallel_mean": 259.4,
+    "sequential_p95": 437.6,
+    "parallel_p95": 295.7,
+    "reduction_pct": 35.0
   },
   "latency_by_task": {
-    "exposure": 34.0,
-    "var": 34.4,
-    "stress": 34.1,
-    "concentration": 34.1
+    "exposure": 34.8,
+    "var": 36.0,
+    "stress": 34.6,
+    "concentration": 34.8
   },
   "ground_truth_match_rate": 1.0,
   "schema_valid_rate": 1.0,

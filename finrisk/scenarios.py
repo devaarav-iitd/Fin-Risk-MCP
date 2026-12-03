@@ -153,8 +153,8 @@ def save(u: MarketUniverse, scenarios: list[dict], out_dir: str | Path) -> None:
     np.savez_compressed(out / "market.npz", returns=u.returns, factor_returns=u.factor_returns,
                         betas=u.betas, regime=u.regime)
     (out / "market_meta.json").write_text(json.dumps(
-        {"tickers": u.tickers, "sectors": u.sectors, "seed": u.seed, "meta": u.meta}, indent=1))
-    with open(out / "scenarios.jsonl", "w") as f:
+        {"tickers": u.tickers, "sectors": u.sectors, "seed": u.seed, "meta": u.meta}, indent=1), encoding="utf-8")
+    with open(out / "scenarios.jsonl", "w", encoding="utf-8") as f:
         for sc in scenarios:
             f.write(json.dumps(sc) + "\n")
 
@@ -162,9 +162,9 @@ def save(u: MarketUniverse, scenarios: list[dict], out_dir: str | Path) -> None:
 def load(data_dir: str | Path) -> tuple[MarketUniverse, list[dict]]:
     d = Path(data_dir)
     z = np.load(d / "market.npz")
-    m = json.loads((d / "market_meta.json").read_text())
+    m = json.loads((d / "market_meta.json").read_text(encoding="utf-8"))
     u = MarketUniverse(tickers=m["tickers"], sectors=m["sectors"], betas=z["betas"],
                        returns=z["returns"], factor_returns=z["factor_returns"],
                        regime=z["regime"], seed=m["seed"], meta=m["meta"])
-    scenarios = [json.loads(l) for l in open(d / "scenarios.jsonl")]
+    scenarios = [json.loads(l) for l in open(d / "scenarios.jsonl", encoding="utf-8")]
     return u, scenarios

@@ -48,13 +48,13 @@ compute.
 Narrators turn sourced metrics into a written answer.
 
 * TemplateNarrator  - deterministic, no LLM; always available.
-* LLMNarrator       - Claude writes the answer from the facts JSON only and
+* LLMNarrator       - the LLM writes the answer from the facts JSON only and
                       must cite a [call_id] after every number (grounded).
-* UngroundedLLM     - baseline: Claude answers from the question and holdings
+* UngroundedLLM     - baseline: the LLM answers from the question and holdings
                       alone, with no tool outputs (what an LLM-only system does).
 
-The LLM narrators need `pip install anthropic` and ANTHROPIC_API_KEY.
-Model is set with FINRISK_MODEL (default claude-haiku-5-5).
+The LLM narrators use OpenAI or Anthropic (finrisk/llm.py); the key goes in .env.
+Model is set with FINRISK_MODEL (default gpt-6-luna).
 
 ## `finrisk/orchestrator.py`
 
@@ -121,7 +121,7 @@ Benchmark the system over the synthetic scenarios.
 
     python scripts/run_benchmark.py                       # all scenarios, template narrator
     python scripts/run_benchmark.py --limit 200           # quicker
-    python scripts/run_benchmark.py --llm --llm-sample 100   # + LLM-only vs grounded (needs ANTHROPIC_API_KEY)
+    python scripts/run_benchmark.py --llm --llm-sample 100   # + LLM-only vs grounded (needs a key in .env)
 
 Measures
   1. Latency      sequential vs parallel orchestration over real MCP (stdio).

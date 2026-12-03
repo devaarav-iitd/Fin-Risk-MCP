@@ -96,8 +96,8 @@ async def main(a):
     }
     out = ROOT / "results"
     out.mkdir(exist_ok=True)
-    (out / "benchmark_summary.json").write_text(json.dumps(summary, indent=2))
-    with open(out / "benchmark_rows.jsonl", "w") as f:
+    (out / "benchmark_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    with open(out / "benchmark_rows.jsonl", "w", encoding="utf-8") as f:
         for r in flat:
             f.write(json.dumps(r) + "\n")
     print(json.dumps(summary, indent=2))
@@ -109,26 +109,38 @@ async def run_llm(session, scenarios):
     g, b = LLMNarrator(), UngroundedLLM()
     tot = {"llm_only": [0, 0], "llm_grounded": [0, 0]}
     examples = []
+    from finrisk.llm import QuotaExhausted
+    stopped, done = None, 0
     for sc in scenarios:
-        calls = await gather_tools(session, sc, "parallel")
-        metrics, extras = to_metrics(sc["task"], calls)
+        try:
+            calls = await gather_tools(session, sc, "parallel")
+            metrics, extras = to_metrics(sc["task"], calls)
+            texts = (("llm_only", b.narrate(sc["question"], sc["portfolio"])),
+                     ("llm_grounded", g.narrate(sc["task"], sc["question"], metrics, extras)))
+        except QuotaExhausted as e:
+            stopped = f"quota reached after {done} scenarios: {str(e)[:200]}"
+            print("\nLLM comparison STOPPED early:", stopped)
+            break
         params = {**{k: v for k, v in sc["params"].items() if k != "mc_seed"},
                   "portfolio_value": sc["portfolio"]["value"]}
-        for name, text in (("llm_only", b.narrate(sc["question"], sc["portfolio"])),
-                           ("llm_grounded", g.narrate(sc["task"], sc["question"], metrics, extras))):
+        for name, text in texts:
             claims, _ = verify(text, metrics, params)
             tot[name][0] += len(claims)
             tot[name][1] += sum(not c.supported for c in claims)
             if len(examples) < 6:
                 examples.append({"scenario": sc["scenario_id"], "narrator": name, "text": text,
                                  "unsupported": [c.text for c in claims if not c.supported]})
+        done += 1
     res = {k: {"claims": v[0], "unsupported": v[1], "unsupported_rate": round(v[1] / v[0], 4) if v[0] else None}
            for k, v in tot.items()}
     bo, gr = res["llm_only"]["unsupported_rate"], res["llm_grounded"]["unsupported_rate"]
     if bo and gr is not None:
         res["relative_reduction_pct"] = round(100 * (1 - gr / bo), 1)
         res["absolute_reduction_pp"] = round(100 * (bo - gr), 1)
-    res["sample"] = len(scenarios)
+    res["sample"] = done
+    res["requested_sample"] = len(scenarios)
+    res["stopped_early"] = stopped
+    res["provider"], res["model"] = g.llm.provider, g.model
     res["examples"] = examples
     return res
 

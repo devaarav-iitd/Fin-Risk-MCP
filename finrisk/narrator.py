@@ -52,9 +52,9 @@ class LLMNarrator:
     name = "llm_grounded"
 
     def __init__(self, model: str | None = None):
-        import anthropic
-        self.client = anthropic.Anthropic()
-        self.model = model or os.environ.get("FINRISK_MODEL", "claude-haiku-5-5")
+        from .llm import LLM
+        self.llm = LLM(model)
+        self.model = self.llm.model
 
     def narrate(self, task: str, question: str, metrics: list[Metric], extras: dict) -> str:
         facts = [{"name": m.name, "value": m.value, "unit": m.unit, "call_id": m.source_call_id,
@@ -65,24 +65,20 @@ class LLMNarrator:
             "call_id in square brackets. pct units are fractions (0.0244 = 2.44%). Do not "
             "compute new numbers.\n\n"
             f"Question: {question}\nFacts: {json.dumps(facts)}\nContext: {json.dumps(extras, default=str)}")
-        r = self.client.messages.create(model=self.model, max_tokens=400,
-                                        messages=[{"role": "user", "content": prompt}])
-        return r.content[0].text
+        return self.llm.complete(prompt, max_tokens=400)
 
 
 class UngroundedLLM:
     name = "llm_only"
 
     def __init__(self, model: str | None = None):
-        import anthropic
-        self.client = anthropic.Anthropic()
-        self.model = model or os.environ.get("FINRISK_MODEL", "claude-haiku-5-5")
+        from .llm import LLM
+        self.llm = LLM(model)
+        self.model = self.llm.model
 
     def narrate(self, question: str, portfolio: dict) -> str:
         prompt = (
             "You are a risk analyst. Answer in 2-4 sentences with specific numbers.\n"
             f"Portfolio holdings (ticker: weight): {json.dumps(dict(zip(portfolio['tickers'], portfolio['weights'])))}\n"
             f"Portfolio value: ${portfolio['value']:,.0f}\nQuestion: {question}")
-        r = self.client.messages.create(model=self.model, max_tokens=400,
-                                        messages=[{"role": "user", "content": prompt}])
-        return r.content[0].text
+        return self.llm.complete(prompt, max_tokens=400)
