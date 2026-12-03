@@ -1,0 +1,34 @@
+{
+  "scenarios": 1200,
+  "latency_model": {
+    "io_ms": 120,
+    "risk_ms": 60
+  },
+  "latency_ms": {
+    "sequential_mean": 374.4,
+    "parallel_mean": 246.6,
+    "sequential_p95": 412.3,
+    "parallel_p95": 280.6,
+    "reduction_pct": 34.2
+  },
+  "latency_by_task": {
+    "exposure": 34.0,
+    "var": 34.4,
+    "stress": 34.1,
+    "concentration": 34.1
+  },
+  "ground_truth_match_rate": 1.0,
+  "schema_valid_rate": 1.0,
+  "template_narrator": {
+    "claims": 5786,
+    "unsupported": 0,
+    "unsupported_rate": 0.0
+  },
+  "mean_metric_confidence_by_task": {
+    "exposure": 1.0,
+    "var": 0.822,
+    "stress": 0.889,
+    "concentration": 1.0
+  },
+  "llm": null
+}

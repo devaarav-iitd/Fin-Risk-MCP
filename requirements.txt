@@ -1,0 +1,7 @@
+numpy>=1.26
+scipy>=1.11
+pydantic>=2.5
+mcp>=1.2
+pytest>=8
+# optional, for the LLM-only vs grounded comparison
+anthropic>=0.40
